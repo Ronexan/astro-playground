@@ -1,0 +1,197 @@
+---
+import { FaBold } from "react-icons/fa";
+import { FaItalic } from "react-icons/fa";
+import { FaUnderline } from "react-icons/fa";
+import "../style.css"
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>Astro</title>
+	</head>
+	<body>
+    <div class="p-2">
+      <p class="text-2xl font-semibold">Astro Website</p>
+
+      <div class="relative flex items-center w-full mt-5">
+        <input
+          class="text-input flex-1 outline-none text-xl"
+          placeholder="Type something..."
+        />
+        <div class="text-format-options flex flex-[0_0_auto] gap-1 items-center h-full">
+          <button
+            data-format="bold"
+            class="text-format"
+          >
+            <FaBold size={20} />
+          </button>
+          <button
+            data-format="italic"
+            class="text-format"
+          >
+            <FaItalic size={20} />
+          </button>
+          <button
+            data-format="underline"
+            class="text-format"
+          >
+            <FaUnderline size={20} />
+          </button>
+          <label
+            role="button"
+            class="relative flex-[0_0_20px] h-5 rounded-sm bg-white cursor-pointer color-input border border-white"
+          >
+            <input class="w-0 h-0 opacity-0" type="color" />
+          </label>
+        </div>
+
+        <div class="absolute -bottom-0.5 left-0 w-full h-px bg-neutral-500">
+          <div class="focus-effect w-0 h-full bg-white m-auto transition-[width] duration-200 ease-out"></div>
+        </div>
+      </div>
+
+      <p class="preview text-center text-[5rem] mt-10 wrap-break-word"></p>
+    </div>
+	</body>
+</html>
+
+<style>
+  .text-format {
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+
+  .text-format:hover {
+    background-color: #262626;
+  }
+
+  .text-format-active {
+    color: black;
+    background-color: white;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import Cookie from "js-cookie"
+
+  let textFormat = {
+    bold: false,
+    italic: false,
+    underline: false,
+    color: "white"
+  }
+
+  type EditData = {
+    text: string,
+    textFormat: typeof textFormat
+  }
+
+  const input = document.querySelector(".text-input") as HTMLInputElement
+  const preview = document.querySelector(".preview") as HTMLParagraphElement
+  const focusEffect = document.querySelector(".focus-effect") as HTMLDivElement
+  const textFormOptions = document.querySelector(".text-format-options") as HTMLDivElement
+  const colorInput = document.querySelector(".color-input") as HTMLLabelElement
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const cookie = Cookie.get("editData")
+    if (!cookie) {
+      Cookie.set("editData", JSON.stringify({
+        text: preview.innerHTML,
+        textFormat
+      } satisfies EditData),
+      {
+        expires: 7
+      })
+      return
+    }
+    
+    const editData: EditData = JSON.parse(cookie)
+    preview.innerHTML = editData.text
+    input.value = editData.text
+    textFormat = editData.textFormat
+    colorInput.style.backgroundColor = textFormat.color
+    for (let i = 0; i < textFormOptions.children.length; i++) {
+      const button = textFormOptions.children.item(i) as HTMLButtonElement
+      const key = button.dataset.format as keyof Omit<typeof textFormat, "color">
+      
+      if (key && textFormat[key]) { 
+        button.classList.remove("text-format")
+        button.classList.add("text-format-active")
+      }
+    }
+    updatePreview()
+  })
+
+  input.addEventListener("input", (ev: any) => {
+    preview.innerHTML = ev.target.value;
+    saveEditData()
+  })
+  input.addEventListener("focus", () => {
+    focusEffect.style.width = "100%"
+  })
+  input.addEventListener("blur", () => {
+    focusEffect.style.width = "0"
+  })
+  
+  for (let i = 0; i < textFormOptions.children.length; i++) {
+    const button = textFormOptions.children.item(i) as HTMLButtonElement
+    const key = button.dataset.format as keyof Omit<typeof textFormat, "color">
+    
+    button.addEventListener("click", () => {
+      if (key) {
+        textFormat[key] = !textFormat[key]
+        if (textFormat[key]) {
+          button.classList.remove("text-format")
+          button.classList.add("text-format-active")
+        }else {
+          button.classList.remove("text-format-active")
+          button.classList.add("text-format")
+        }
+        updatePreview()
+        saveEditData()
+      }
+    })
+  }
+
+  colorInput.querySelector("input")?.addEventListener("input", (ev: any) => {
+    textFormat.color = ev.target.value
+    colorInput.style.backgroundColor = ev.target.value
+    updatePreview()
+    saveEditData()
+  })
+
+  const updatePreview = () => {
+    preview.style.fontWeight = "normal"
+    preview.style.fontStyle = "normal"
+    preview.style.textDecoration = "none"
+    preview.style.color = textFormat.color
+
+    if (textFormat.bold) {
+      preview.style.fontWeight = "bold"
+    }
+
+    if (textFormat.italic) {
+      preview.style.fontStyle = "italic"
+    }
+
+    if (textFormat.underline) {
+      preview.style.textDecoration = "underline"
+    }
+  }
+
+  const saveEditData = () => {
+    Cookie.set("editData", JSON.stringify({
+      text: preview.innerHTML,
+      textFormat
+    } satisfies EditData))
+  }
+</script>

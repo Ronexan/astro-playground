@@ -1,0 +1,16 @@
+---
+import Layout from "@/layouts/Layout.astro"
+import Login from "@/components/react/Login"
+
+const user = Astro.locals.user
+---
+
+<Layout title="SQLite" description="The SQLite page">
+  {user ? (
+    <>
+      
+    </>
+  ) : (
+    <Login client:load />
+  )}
+</Layout>
